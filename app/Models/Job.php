@@ -74,6 +74,7 @@ class Job extends Model
         'voiceover_path',
         'captions_path',
         'voiceover_seconds',
+        'express',
     ];
 
     protected function casts(): array
@@ -82,6 +83,7 @@ class Job extends Model
             'lease_expires_at' => 'datetime',
             'metadata' => 'array',
             'outline_approved' => 'boolean',
+            'express' => 'boolean',
             'revision' => 'integer',
             'attempts' => 'integer',
         ];
@@ -426,4 +428,26 @@ class Job extends Model
 
         return $count;
     }
-}
+
+    /**
+     * Express mode: auto-approve the script and assets stages so the user only
+     * reviews the final rendered video. Long-form videos are never auto-approved.
+     */
+    public function maybeAutoApprove(): void
+    {
+        $job = $this->fresh();
+        if (! $job || ! $job->express || $job->video_type === 'long'
+            || $job->status !== self::STATUS_AWAITING_REVIEW
+            || ! in_array($job->stage, [self::STAGE_SCRIPT, self::STAGE_ASSETS], true)
+            || $job->comments()->where('resolved', false)->exists()) {
+            return;
+        }
+
+        $job->approve('express');
+
+        match ($job->stage) {
+            self::STAGE_ASSETS => \App\Jobs\GenerateAssets::dispatch($job->id),
+            self::STAGE_RENDER => \App\Jobs\RenderVideo::dispatch($job->id),
+            default => null,
+        };
+    }}

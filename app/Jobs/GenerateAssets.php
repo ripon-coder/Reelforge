@@ -37,7 +37,12 @@ class GenerateAssets implements ShouldQueue
         try {
             $preset = $job->formatPreset();
             $ttsExt = config('reelforge.tts.driver', 'edge') === 'edge' ? 'mp3' : 'wav';
-            $imgExt = config('reelforge.image.driver', 'cloudflare') === 'cloudflare' ? 'jpg' : 'svg';
+            $imgDriver = config('reelforge.image.driver', 'agent');
+            $imgExt = match ($imgDriver) {
+                'agent' => 'png',
+                'cloudflare' => 'jpg',
+                default => 'svg',
+            };
 
             foreach ($job->scenes()->get() as $scene) {
                 $expectedHash = Scene::computeHash($scene->narration, $scene->prompt);
@@ -49,42 +54,57 @@ class GenerateAssets implements ShouldQueue
                     && is_file($job->storageDir($scene->image_path))
                     && filesize($job->storageDir($scene->image_path)) > 0;
 
-                // Content hashing: skip regeneration when narration + prompt hash and files are intact.
-                if ($scene->hash === $expectedHash && ($audioExists || $job->voiceover_path) && $imageExists) {
+                $hashChanged = $scene->hash !== $expectedHash;
+                $needAudio = ! $job->voiceover_path && ($hashChanged || ! $audioExists);
+                $needImage = $hashChanged || ! $imageExists;
+
+                // Content hashing: skip regeneration of whatever is already intact for this narration + prompt.
+                if (! $needAudio && ! $needImage) {
                     continue;
                 }
 
                 $audioRel = "audio/{$scene->scene_key}.{$ttsExt}";
                 $imageRel = "assets/{$scene->scene_key}.{$imgExt}";
 
-                $duration = $job->voiceover_path
-                    ? ($scene->duration_seconds ?: 3.0) // manual voiceover: keep timing aligned from captions
-                    : $tts->synthesize($scene->narration, $job->storageDir($audioRel));
-                $images->generate(
-                    trim(implode(' ', array_filter([
-                        config('reelforge.prompts.image_prefix'),
-                        $scene->prompt,
-                        config('reelforge.prompts.image_suffix'),
-                    ]))),
-                    $job->storageDir($imageRel),
-                    (int) $preset['width'],
-                    (int) $preset['height']
-                );
+                if ($job->voiceover_path) {
+                    $scene->update([
+                        'hash' => $expectedHash,
+                        'audio_path' => null,
+                        'duration_seconds' => $scene->duration_seconds ?: 3.0,
+                    ]);
+                } elseif ($needAudio) {
+                    $duration = $tts->synthesize($scene->narration, $job->storageDir($audioRel));
+                    $scene->update([
+                        'hash' => $expectedHash,
+                        'audio_path' => $audioRel,
+                        'duration_seconds' => $duration,
+                    ]);
+                }
 
-                $scene->update([
-                    'hash' => $expectedHash,
-                    'audio_path' => $job->voiceover_path ? null : $audioRel,
-                    'image_path' => $imageRel,
-                    'duration_seconds' => $duration,
-                ]);
+                if ($needImage) {
+                    $images->generate(
+                        trim(implode(' ', array_filter([
+                            config('reelforge.prompts.image_prefix'),
+                            $scene->prompt,
+                            config('reelforge.prompts.image_suffix'),
+                        ]))),
+                        $job->storageDir($imageRel),
+                        (int) $preset['width'],
+                        (int) $preset['height']
+                    );
+                    $scene->update([
+                        'hash' => $expectedHash,
+                        'image_path' => $imageRel,
+                    ]);
+                }
             }
-
             $errors = $validator->validateAssets($job);
             if (! empty($errors)) {
                 throw new RuntimeException(implode('; ', $errors));
             }
 
             $job->markAwaitingReview('worker:GenerateAssets', 'Assets generated and validated.');
+            $job->maybeAutoApprove();
         } catch (Throwable $e) {
             $job->markFailed('worker:GenerateAssets', $e->getMessage());
         }

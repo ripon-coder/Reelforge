@@ -275,12 +275,14 @@ class JobController extends Controller
             'video_type' => ['required', 'in:reel,short,tiktok,long'],
             'targets' => ['nullable', 'array'],
             'targets.*' => ['in:reel,short,tiktok,long'],
+            'express' => ['nullable', 'boolean'],
         ]);
 
         $preset = config("formats.{$validated['video_type']}");
         $targets = $validated['targets'] ?? [$validated['video_type']];
+        $express = $request->boolean('express') && $validated['video_type'] !== 'long';
 
-        $job = DB::transaction(function () use ($validated, $preset, $targets) {
+        $job = DB::transaction(function () use ($validated, $preset, $targets, $express) {
             $job = Job::create([
                 'title' => $validated['title'],
                 'custom_prompt' => $validated['custom_prompt'] ?? null,
@@ -289,6 +291,7 @@ class JobController extends Controller
                 'stage' => Job::STAGE_SCRIPT,
                 'status' => Job::STATUS_QUEUED,
                 'revision' => 1,
+                'express' => $express,
             ]);
 
             foreach (array_unique($targets) as $platform) {
@@ -340,6 +343,26 @@ class JobController extends Controller
 
         return redirect()->route('jobs.show', $job)
             ->with('success', "Approved! Job moved to '{$job->stage}' stage ({$job->status}).");
+    }
+
+    public function toggleExpress(Job $job): RedirectResponse
+    {
+        if ($job->video_type === 'long') {
+            return redirect()->route('jobs.show', $job)->with('error', 'Express mode is only available for short-form videos.');
+        }
+
+        $job->update(['express' => ! $job->express]);
+
+        if ($job->express) {
+            $canAutoAdvance = config('reelforge.image.driver') !== 'agent'
+                || $job->scenes()->whereNull('image_path')->doesntExist();
+            if ($canAutoAdvance) {
+                $job->maybeAutoApprove();
+            }
+        }
+
+        return redirect()->route('jobs.show', $job)
+            ->with('success', $job->express ? 'Express mode enabled (stops only at final video review).' : 'Express mode disabled (manual review after each stage).');
     }
 
     public function sendBack(Request $request, Job $job): RedirectResponse
@@ -428,6 +451,8 @@ class JobController extends Controller
 
         $narration = trim($validated['narration']);
         $prompt = trim($validated['prompt']);
+        $narrationChanged = trim((string) $scene->narration) !== $narration;
+        $promptChanged = trim((string) $scene->prompt) !== $prompt;
         $newHash = Scene::computeHash($narration, $prompt);
         $hashChanged = $scene->hash !== $newHash;
 
@@ -437,6 +462,8 @@ class JobController extends Controller
             'hash' => $newHash,
             'approved' => $hashChanged ? false : $scene->approved,
             'revision' => $hashChanged ? $job->revision : $scene->revision,
+            'audio_path' => $narrationChanged ? null : $scene->audio_path,
+            'image_path' => $promptChanged ? null : $scene->image_path,
         ]);
 
         if ($hashChanged) {

@@ -113,7 +113,7 @@ class SettingsController extends Controller
         $v = $request->validate([
             'tts_driver' => ['required', 'in:edge,dummy'],
             'tts_voice' => ['required', 'string', 'max:100'],
-            'image_driver' => ['required', 'in:cloudflare,dummy'],
+            'image_driver' => ['required', 'in:agent,cloudflare,dummy'],
             'render_driver' => ['required', 'in:remotion,ffmpeg,dummy'],
             'youtube_driver' => ['required', 'in:api,stub'],
             'lease_seconds' => ['required', 'integer', 'min:30', 'max:3600'],

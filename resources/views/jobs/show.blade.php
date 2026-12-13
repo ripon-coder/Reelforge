@@ -76,6 +76,14 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+                @if ($job->video_type !== 'long')
+                    <form action="{{ route('jobs.express', $job) }}" method="POST">
+                        @csrf
+                        <button type="submit" class="rounded-lg border px-3 py-1.5 text-xs font-medium {{ $job->express ? 'border-indigo-500/50 bg-indigo-500/15 text-indigo-200 hover:bg-indigo-500/25' : 'border-slate-700 text-slate-400 hover:border-slate-600 hover:text-slate-200' }}">
+                            ⚡ Express: {{ $job->express ? 'ON' : 'OFF' }}
+                        </button>
+                    </form>
+                @endif
                 @if ($job->scenes->isNotEmpty())
                     <a href="{{ route('jobs.captions', $job) }}" class="rounded-lg border border-slate-700 hover:border-slate-600 px-3 py-1.5 text-xs text-slate-200">Captions (.srt)</a>
                 @endif

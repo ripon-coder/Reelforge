@@ -12,6 +12,7 @@ Route::get('/jobs/poll', [JobController::class, 'poll'])->name('jobs.poll');
 Route::post('/jobs', [JobController::class, 'store'])->name('jobs.store');
 Route::get('/jobs/{job}', [JobController::class, 'show'])->name('jobs.show');
 Route::post('/jobs/{job}/approve', [JobController::class, 'approve'])->name('jobs.approve');
+Route::post('/jobs/{job}/express', [JobController::class, 'toggleExpress'])->name('jobs.express');
 Route::post('/jobs/{job}/send-back', [JobController::class, 'sendBack'])->name('jobs.send-back');
 Route::post('/jobs/{job}/retry', [JobController::class, 'retry'])->name('jobs.retry');
 Route::post('/jobs/{job}/duplicate', [JobController::class, 'duplicate'])->name('jobs.duplicate');

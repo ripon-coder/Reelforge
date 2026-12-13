@@ -62,6 +62,14 @@
                     </div>
                 </div>
 
+                <label class="flex items-start gap-2.5 rounded-lg border border-indigo-500/30 bg-indigo-950/20 px-3 py-2.5 cursor-pointer hover:border-indigo-500/50">
+                    <input type="checkbox" name="express" value="1" @checked(config('reelforge.defaults.express', true)) class="mt-0.5 rounded border-slate-700 bg-slate-900 text-indigo-500">
+                    <span class="text-xs">
+                        <strong class="text-indigo-200 block">Express mode (1-step review)</strong>
+                        <span class="text-slate-400">Auto-advances script &amp; assets so you only review the finished video.</span>
+                    </span>
+                </label>
+
                 <button type="submit" class="w-full rounded-lg bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-sm font-medium text-white transition">
                     Create &amp; Queue Job
                 </button>

@@ -71,6 +71,9 @@ class ScriptSubmitter
                     if ($existing && $existing->hash === $hash) {
                         $existing->update(['chapter_id' => $chapter->id, 'position' => $scenePosition]);
                     } elseif ($existing) {
+                        $narrationChanged = trim((string) $existing->narration) !== $narration;
+                        $promptChanged = trim((string) $existing->prompt) !== $prompt;
+
                         $existing->update([
                             'chapter_id' => $chapter->id,
                             'position' => $scenePosition,
@@ -79,6 +82,8 @@ class ScriptSubmitter
                             'hash' => $hash,
                             'approved' => false,
                             'revision' => $job->revision,
+                            'audio_path' => $narrationChanged ? null : $existing->audio_path,
+                            'image_path' => $promptChanged ? null : $existing->image_path,
                         ]);
                     } else {
                         Scene::create([
@@ -120,6 +125,11 @@ class ScriptSubmitter
 
             $job->markAwaitingReview($actor, 'Submitted script with ' . count($submittedKeys) . ' scenes');
         });
+
+        // With the 'agent' image driver, images come after the script; adopting them triggers express advance.
+        if (config('reelforge.image.driver') !== 'agent') {
+            $job->maybeAutoApprove();
+        }
 
         return [];
     }

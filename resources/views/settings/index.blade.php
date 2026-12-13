@@ -45,8 +45,9 @@
                     <div>
                         <label class="{{ $label }}">Image Driver</label>
                         <select name="image_driver" class="{{ $input }}">
-                            <option value="cloudflare" @selected($cfg['image']['driver'] === 'cloudflare')>Cloudflare Workers AI</option>
+                            <option value="agent" @selected($cfg['image']['driver'] === 'agent')>Antigravity Agent (Nano Banana — no external API)</option>
                             <option value="dummy" @selected($cfg['image']['driver'] === 'dummy')>Dummy (local SVG)</option>
+                            <option value="cloudflare" @selected($cfg['image']['driver'] === 'cloudflare')>Cloudflare Workers AI</option>
                         </select>
                     </div>
                     <div>
@@ -67,9 +68,9 @@
                     <div>
                         <label class="{{ $label }}">Captions from audio (speech recognition)</label>
                         <select name="transcribe_driver" class="{{ $input }}">
-                            <option value="cloudflare" @selected($cfg['transcribe']['driver'] === 'cloudflare')>Cloudflare Whisper (uses your CF keys)</option>
+                            <option value="estimate" @selected($cfg['transcribe']['driver'] === 'estimate')>Estimate from script (local, no API)</option>
                             <option value="whisper" @selected($cfg['transcribe']['driver'] === 'whisper')>Local Whisper CLI</option>
-                            <option value="estimate" @selected($cfg['transcribe']['driver'] === 'estimate')>Estimate from script (no recognition)</option>
+                            <option value="cloudflare" @selected($cfg['transcribe']['driver'] === 'cloudflare')>Cloudflare Whisper (uses your CF keys)</option>
                         </select>
                     </div>
                     <div>

@@ -26,6 +26,7 @@ class JobApiController extends Controller
             'video_type' => $job->video_type,
             'stage' => $job->stage,
             'status' => $job->status,
+            'express' => (bool) $job->express,
             'revision' => $job->revision,
             'error' => $job->error,
             'targets' => $job->relationLoaded('targets')
@@ -99,12 +100,14 @@ class JobApiController extends Controller
             'video_type' => ['required', 'in:reel,short,tiktok,long'],
             'targets' => ['nullable', 'array'],
             'targets.*' => ['in:reel,short,tiktok,long'],
+            'express' => ['nullable', 'boolean'],
         ]);
 
         $preset = config("formats.{$validated['video_type']}");
         $targets = $validated['targets'] ?? [$validated['video_type']];
+        $express = $request->boolean('express') && $validated['video_type'] !== 'long';
 
-        $job = DB::transaction(function () use ($validated, $preset, $targets) {
+        $job = DB::transaction(function () use ($validated, $preset, $targets, $express) {
             $job = Job::create([
                 'title' => $validated['title'],
                 'custom_prompt' => $validated['custom_prompt'] ?? null,
@@ -112,6 +115,7 @@ class JobApiController extends Controller
                 'format' => $preset['ratio'],
                 'stage' => Job::STAGE_SCRIPT,
                 'status' => Job::STATUS_QUEUED,
+                'express' => $express,
             ]);
 
             foreach (array_unique($targets) as $platform) {

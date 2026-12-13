@@ -2,7 +2,7 @@
 
 return [
     'transcribe' => [
-        'driver' => env('REELFORGE_TRANSCRIBE_DRIVER', 'cloudflare'), // cloudflare | whisper | estimate
+        'driver' => env('REELFORGE_TRANSCRIBE_DRIVER', 'estimate'), // estimate | whisper | cloudflare
         'cloudflare_model' => env('REELFORGE_TRANSCRIBE_MODEL', '@cf/openai/whisper-large-v3-turbo'),
         'whisper_binary' => env('REELFORGE_WHISPER_BIN', 'whisper'),
         'whisper_model' => env('REELFORGE_WHISPER_MODEL', 'base'),
@@ -16,6 +16,7 @@ return [
 
     'defaults' => [
         'video_type' => 'short',
+        'express' => (bool) env('REELFORGE_EXPRESS_DEFAULT', true),
     ],
 
     'backup' => [
@@ -48,7 +49,7 @@ return [
     ],
 
     'image' => [
-        'driver' => env('REELFORGE_IMAGE_DRIVER', 'cloudflare'), // cloudflare | dummy
+        'driver' => env('REELFORGE_IMAGE_DRIVER', 'agent'), // agent | dummy | cloudflare
         'cloudflare_account_id' => env('CLOUDFLARE_ACCOUNT_ID'),
         'cloudflare_api_token' => env('CLOUDFLARE_API_TOKEN'),
         'cloudflare_model' => env('REELFORGE_CLOUDFLARE_IMAGE_MODEL', '@cf/black-forest-labs/flux-1-schnell'),

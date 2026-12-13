@@ -15,7 +15,14 @@ class ImageService
     {
         File::ensureDirectoryExists(dirname($outputPath));
 
-        $driver = config('reelforge.image.driver', 'cloudflare');
+        $driver = config('reelforge.image.driver', 'agent');
+
+        if ($driver === 'agent') {
+            throw new RuntimeException(
+                'Waiting for Antigravity to generate scene images (' . basename($outputPath) . '). '
+                . 'Ask Antigravity to generate images for this job via `php artisan reelforge:images <job-id>`.'
+            );
+        }
 
         if ($driver === 'cloudflare') {
             $accountId = config('reelforge.image.cloudflare_account_id');
