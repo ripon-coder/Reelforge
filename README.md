@@ -85,7 +85,13 @@ cd remotion && npm install && cd ..
 
 ### Running Locally
 
-Run these processes in separate terminals:
+**One command starts everything** (migrations, web server, queue worker, scheduler):
+
+```bash
+php artisan reelforge:run      # or: composer start
+```
+
+Or run the pieces manually in separate terminals:
 
 ```bash
 php artisan serve --host=127.0.0.1     # Web UI (bind to localhost only)

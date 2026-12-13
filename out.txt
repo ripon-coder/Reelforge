@@ -1,0 +1,13 @@
+Running migrations...
+
+   INFO  Nothing to migrate.  
+
+
+Reelforge is running at http://127.0.0.1:8765
+Web server, queue worker and scheduler started. Press Ctrl+C to stop.
+
+[queue] 2026-12-13 11:25:41 App\Jobs\GenerateAssets ................................................................ RUNNING
+[schedule] INFO  Running scheduled tasks.
+[queue] 2026-12-13 11:25:41 App\Jobs\GenerateAssets .......................................................... 253.18ms DONE
+[web] INFO  Server running on [http://127.0.0.1:8765].  
+[web]   Press Ctrl+C to stop the server

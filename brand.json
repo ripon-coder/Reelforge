@@ -1,0 +1,18 @@
+{
+  "name": "Reelforge",
+  "colors": {
+    "primary": "#6366f1",
+    "accent": "#f59e0b",
+    "background": "#0f172a",
+    "text": "#f8fafc"
+  },
+  "fonts": {
+    "heading": "Inter",
+    "captions": "Montserrat"
+  },
+  "voice": {
+    "provider": "edge-tts",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+0%"
+  }
+}
